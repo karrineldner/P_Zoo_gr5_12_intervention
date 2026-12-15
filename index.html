@@ -1259,8 +1259,23 @@ timeline.push(makeImageGridQuestion({
       };
       timeline.push(place_items_trial);
 
-           // ======= GOOGLE SHEETS POST =======
-      // Succeeds only if the script replies "ok"
+      // ======= GOOGLE SHEETS POST =======
+      var SUBMISSION_ID = 'sub-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+
+      function buildBody(stage) {
+        var data = Object.assign({
+          submissionId: SUBMISSION_ID,
+          secret: window.KC_REMOTE_SECRET,
+          stage: stage,
+          participantId: participantId
+        }, window.KC_SURVEY);
+        if (stage === 'complete') {
+          data.scores = SCORES;
+          data.total = ITEMS.reduce(function(acc, it){ return acc + (SCORES[it.id] || 0); }, 0);
+        }
+        return JSON.stringify(data);
+      }
+
       function sendOnce(body) {
         var controller = new AbortController();
         var timer = setTimeout(function(){ controller.abort(); }, 45000);
@@ -1277,7 +1292,6 @@ timeline.push(makeImageGridQuestion({
         }).finally(function(){ clearTimeout(timer); });
       }
 
-      // Automatic retries
       function sendWithRetry(body, delays) {
         return sendOnce(body).catch(function(err){
           if (!delays.length) throw err;
@@ -1301,15 +1315,7 @@ timeline.push(makeImageGridQuestion({
           var title = document.getElementById('kc-save-title');
           var msg = document.getElementById('kc-save-msg');
           var retry = document.getElementById('kc-retry');
-
-          // Built once, so every retry has the same submissionId
-          var body = JSON.stringify(Object.assign({
-            submissionId: 'sub-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
-            secret: window.KC_REMOTE_SECRET,
-            participantId: participantId,
-            scores: SCORES,
-            total: ITEMS.reduce(function(acc, it){ return acc + (SCORES[it.id] || 0); }, 0)
-          }, window.KC_SURVEY));
+          var body = buildBody('complete');
 
           function save() {
             title.textContent = 'Saving your choices…';
