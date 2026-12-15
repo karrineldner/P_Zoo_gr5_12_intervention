@@ -1203,6 +1203,13 @@ timeline.push(makeImageGridQuestion({
           } catch (e) { console.error('instructions on_load failed', e); }
         }
       };
+            timeline.push({
+        type: 'call-function',
+        func: function() {
+          sendWithRetry(buildBody('questions'), [2000, 5000, 10000])
+            .catch(function(err){ console.warn('Early save failed', err); });
+        }
+      });
       timeline.push(instructions);
 
       // ======= GAME TRIAL =======
